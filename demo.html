@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dual-Process Anchoring Model — Interactive Demo</title>
+<style>
+  body { font-family: Georgia, serif; max-width: 760px; margin: 30px auto; color: #222; }
+  h1 { font-size: 20px; } .row { margin: 10px 0; }
+  label { display: inline-block; width: 260px; }
+  input[type=range] { width: 280px; vertical-align: middle; }
+  .val { display: inline-block; width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+  canvas { border: 1px solid #ccc; margin-top: 14px; }
+  .readout { margin-top: 10px; font-size: 15px; }
+  .readout b { color: #b3452c; }
+</style>
+</head>
+<body>
+<h1>Dual-process anchoring model &mdash; System 1 assimilation + System 2 serial adjustment</h1>
+<p>The initial estimate assimilates toward the anchor (System 1). Serial adjustment then
+moves it back toward the prior belief (System 2), stopping when the estimate becomes
+plausible or the iteration budget runs out. Lower the budget to simulate time pressure.</p>
+
+<div class="row"><label>Anchor value A</label>
+  <input type="range" id="anchor" min="0" max="90" step="1" value="65"><span class="val" id="anchorV"></span></div>
+<div class="row"><label>Prior belief &mu;</label>
+  <input type="range" id="prior" min="10" max="60" step="1" value="30"><span class="val" id="priorV"></span></div>
+<div class="row"><label>Anchor weight w (System 1 pull)</label>
+  <input type="range" id="w" min="0" max="1" step="0.05" value="0.8"><span class="val" id="wV"></span></div>
+<div class="row"><label>Iteration budget k (capacity)</label>
+  <input type="range" id="k" min="0" max="15" step="1" value="10"><span class="val" id="kV"></span></div>
+
+<canvas id="c" width="740" height="320"></canvas>
+<div class="readout" id="readout"></div>
+
+<script>
+const SIG = 12, STEP = 0.09, PLAUS_Z = 0.4;
+const ids = ["anchor","prior","w","k"];
+function params(){ return Object.fromEntries(ids.map(i=>[i, parseFloat(document.getElementById(i).value)])); }
+
+function path(p){
+  let e = p.w * p.anchor + (1 - p.w) * p.prior;
+  const lo = p.prior - PLAUS_Z*SIG, hi = p.prior + PLAUS_Z*SIG, pts = [e];
+  for (let t = 0; t < p.k; t++){
+    if (e >= lo && e <= hi) break;
+    e += STEP * (p.prior - e);
+    pts.push(e);
+  }
+  return pts;
+}
+
+function draw(){
+  const p = params();
+  ids.forEach(i => document.getElementById(i+"V").textContent = p[i]);
+  const pts = path(p), ctx = document.getElementById("c").getContext("2d");
+  const W = 740, H = 320, padL = 46, padB = 30, padT = 14;
+  ctx.clearRect(0,0,W,H);
+  const y = v => H - padB - (v/90) * (H - padB - padT);
+  const x = t => padL + t * (W - padL - 16) / 15;
+  // plausible band
+  ctx.fillStyle = "rgba(120,120,120,0.12)";
+  const yHi = y(p.prior + PLAUS_Z*SIG), yLo = y(p.prior - PLAUS_Z*SIG);
+  ctx.fillRect(padL, yHi, W - padL - 16, yLo - yHi);
+  // axes + reference lines
+  ctx.strokeStyle = "#888"; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, H-padB); ctx.lineTo(W-16, H-padB); ctx.stroke();
+  ctx.setLineDash([4,4]);
+  ctx.strokeStyle = "#b3452c"; ctx.beginPath(); ctx.moveTo(padL, y(p.anchor)); ctx.lineTo(W-16, y(p.anchor)); ctx.stroke();
+  ctx.strokeStyle = "#1a4d7a"; ctx.beginPath(); ctx.moveTo(padL, y(p.prior)); ctx.lineTo(W-16, y(p.prior)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#b3452c"; ctx.fillText("anchor", W-70, y(p.anchor)-4);
+  ctx.fillStyle = "#1a4d7a"; ctx.fillText("prior", W-60, y(p.prior)-4);
+  // trajectory
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach((v,t)=>{ t? ctx.lineTo(x(t), y(v)) : ctx.moveTo(x(t), y(v)); });
+  ctx.stroke(); ctx.lineWidth = 1;
+  pts.forEach((v,t)=>{ ctx.beginPath(); ctx.arc(x(t), y(v), 3, 0, 7); ctx.fillStyle="#222"; ctx.fill(); });
+  ctx.fillStyle = "#444";
+  ctx.fillText("System 2 iteration", W/2 - 40, H - 8);
+  ctx.save(); ctx.translate(12, H/2 + 30); ctx.rotate(-Math.PI/2); ctx.fillText("Estimate", 0, 0); ctx.restore();
+
+  const final = pts[pts.length-1], noAnchor = p.prior;
+  document.getElementById("readout").innerHTML =
+    `System 1 initial estimate: <b>${pts[0].toFixed(1)}</b> &rarr; ` +
+    `final estimate after ${pts.length-1} adjustment step(s): <b>${final.toFixed(1)}</b> ` +
+    `(no-anchor baseline: ${noAnchor.toFixed(1)}, residual bias: <b>${(final-noAnchor).toFixed(1)}</b>)`;
+}
+ids.forEach(i => document.getElementById(i).addEventListener("input", draw));
+draw();
+</script>
+</body>
+</html>

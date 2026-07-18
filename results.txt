@@ -1,0 +1,22 @@
+E1  Calibration against Tversky & Kahneman (1974), UN question
+    anchors 10/65 -> model medians 23.6 / 41.0 (target 25 / 45)
+    model anchoring index = 0.32 (T&K implied 0.36)
+
+E2  Anchoring index across anchor distances (full capacity)
+    anchor distance 0.5 SD -> AI = 0.73
+    anchor distance 1.0 SD -> AI = 0.38
+    anchor distance 1.5 SD -> AI = 0.32
+    anchor distance 2.0 SD -> AI = 0.31
+    anchor distance 2.5 SD -> AI = 0.32
+    anchor distance 3.0 SD -> AI = 0.31
+    anchor distance 4.0 SD -> AI = 0.31
+    anchor distance 5.0 SD -> AI = 0.31
+    mean AI = 0.37  (Jacowitz & Kahneman 1995: 0.49)
+
+E3  Anchor magnitude x processing capacity grid
+    near anchor (1 SD): AI k=10 -> 0.41, k=2 -> 0.66 (delta +0.26)
+    far  anchor (4 SD): AI k=10 -> 0.31, k=2 -> 0.66 (delta +0.35)
+
+E4  Adjustment vs selective accessibility under time pressure
+    adjustment               AI full = 0.31, AI pressure = 0.60
+    selective accessibility  AI full = 0.45, AI pressure = 0.45
